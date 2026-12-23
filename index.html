@@ -1,0 +1,1137 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EasyTranslate</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+:root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --text: #ffffff;
+    --border: #475569;
+    --input: #111827;
+}
+
+body.light {
+    --bg: #e2e8f0;
+    --panel: #ffffff;
+    --text: #111827;
+    --border: #cbd5e1;
+    --input: #f8fafc;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Arial, sans-serif;
+}
+
+header {
+    background: #2563eb;
+    color: white;
+    padding: 22px;
+    text-align: center;
+}
+
+header h1 {
+    margin: 0;
+}
+
+nav {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    padding: 15px;
+}
+
+button {
+    border: none;
+    border-radius: 10px;
+    padding: 13px 18px;
+    margin: 5px;
+    background: #2563eb;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #1d4ed8;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.green { background: #16a34a; }
+.red { background: #dc2626; }
+
+.container {
+    max-width: 1000px;
+    margin: auto;
+    padding: 15px;
+}
+
+.panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 20px;
+    margin-bottom: 15px;
+}
+
+.languages {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+select, textarea {
+    background: var(--input);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 16px;
+    width: 100%;
+}
+
+textarea {
+    min-height: 210px;
+    resize: vertical;
+}
+
+.textboxes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    margin-top: 15px;
+}
+
+.translate {
+    width: 100%;
+    margin: 15px 0;
+    font-size: 18px;
+}
+
+.hidden {
+    display: none;
+}
+
+.status {
+    padding: 12px;
+    text-align: center;
+    color: #38bdf8;
+    min-height: 40px;
+}
+
+.filters {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.filters button {
+    background: #475569;
+}
+
+.filters button.active {
+    background: #2563eb;
+    outline: 2px solid #38bdf8;
+}
+
+input[type=range] {
+    width: 100%;
+}
+
+audio {
+    width: 100%;
+    margin-top: 15px;
+}
+
+footer {
+    text-align: center;
+    padding: 20px;
+    opacity: 0.6;
+}
+
+@media(max-width: 650px) {
+    .textboxes {
+        grid-template-columns: 1fr;
+    }
+
+    textarea {
+        min-height: 150px;
+    }
+
+    .filters {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>🌍 EasyTranslate</h1>
+    <p>Translate anything. Change your voice.</p>
+</header>
+
+<nav>
+    <button onclick="showTab('translator')">
+        🌍 Translator
+    </button>
+
+    <button onclick="showTab('voice')">
+        🎙️ Voice Changer
+    </button>
+
+    <button onclick="toggleTheme()">
+        🌙 Theme
+    </button>
+</nav>
+
+<div class="container">
+
+<!-- TRANSLATOR -->
+
+<section id="translator" class="panel">
+
+    <h2>🌍 Translator</h2>
+
+    <div class="languages">
+        <select id="fromLang"></select>
+
+        <button onclick="swapLanguages()">⇄</button>
+
+        <select id="toLang"></select>
+    </div>
+
+    <div class="textboxes">
+
+        <div>
+            <textarea id="source"
+                placeholder="Enter text..."></textarea>
+
+            <button onclick="recognizeSpeech()">
+                🎤 Microphone
+            </button>
+
+            <button onclick="speak('source')">
+                🔊 Listen
+            </button>
+
+            <button onclick="clearText()">
+                🗑️ Clear
+            </button>
+        </div>
+
+        <div>
+            <textarea id="result"
+                placeholder="Translation..."
+                readonly></textarea>
+
+            <button onclick="speak('result')">
+                🔊 Listen
+            </button>
+
+            <button onclick="copyTranslation()">
+                📋 Copy
+            </button>
+        </div>
+
+    </div>
+
+    <button class="translate"
+            onclick="translateText()">
+        TRANSLATE
+    </button>
+
+    <label>Speaking voice</label>
+
+    <select id="speechFilter">
+        <option value="normal">👤 Normal</option>
+        <option value="robot">🤖 Robot-like</option>
+        <option value="chipmunk">🐿️ Chipmunk</option>
+        <option value="monster">👹 Monster</option>
+        <option value="ghost">👻 Ghost-like</option>
+    </select>
+
+    <div id="translateStatus" class="status"></div>
+
+</section>
+
+<!-- VOICE CHANGER -->
+
+<section id="voice" class="panel hidden">
+
+    <h2>🎙️ Voice Changer</h2>
+
+    <button id="recordButton"
+            class="green"
+            onclick="startRecording()">
+        🔴 Record
+    </button>
+
+    <button id="stopButton"
+            class="red"
+            onclick="stopRecording()"
+            disabled>
+        ⏹ Stop
+    </button>
+
+    <div id="voiceStatus" class="status">
+        Record your voice to begin.
+    </div>
+
+    <h3>Voice filters</h3>
+
+    <div class="filters">
+
+        <button data-filter="normal"
+                class="active"
+                onclick="setFilter('normal')">
+            👤 Normal
+        </button>
+
+        <button data-filter="robot"
+                onclick="setFilter('robot')">
+            🤖 Robot
+        </button>
+
+        <button data-filter="chipmunk"
+                onclick="setFilter('chipmunk')">
+            🐿️ Chipmunk
+        </button>
+
+        <button data-filter="monster"
+                onclick="setFilter('monster')">
+            👹 Monster
+        </button>
+
+        <button data-filter="ghost"
+                onclick="setFilter('ghost')">
+            👻 Ghost
+        </button>
+
+        <button data-filter="radio"
+                onclick="setFilter('radio')">
+            📻 Radio
+        </button>
+
+        <button data-filter="echo"
+                onclick="setFilter('echo')">
+            🏔️ Echo
+        </button>
+
+    </div>
+
+    <h3>Speed / Pitch</h3>
+
+    <input id="speed"
+           type="range"
+           min="0.5"
+           max="2"
+           step="0.05"
+           value="1"
+           oninput="updateSpeed()">
+
+    <p id="speedValue">1.00x</p>
+
+    <button id="playButton"
+            onclick="playVoice()"
+            disabled>
+        ▶ Play filtered voice
+    </button>
+
+    <button onclick="stopVoice()">
+        ⏹ Stop playback
+    </button>
+
+    <button id="saveButton"
+            onclick="downloadVoice()"
+            disabled>
+        💾 Save WAV
+    </button>
+
+    <h3>Original recording</h3>
+
+    <audio id="originalAudio" controls></audio>
+
+</section>
+
+</div>
+
+<footer>
+    EasyTranslate V1
+</footer>
+
+<script>
+
+const $ = id => document.getElementById(id);
+
+// LANGUAGES
+
+const languages = {
+    en: "English",
+    et: "Estonian",
+    ru: "Russian",
+    de: "German",
+    fi: "Finnish",
+    sv: "Swedish",
+    lv: "Latvian",
+    lt: "Lithuanian",
+    fr: "French",
+    es: "Spanish",
+    it: "Italian",
+    pt: "Portuguese",
+    uk: "Ukrainian",
+    pl: "Polish",
+    nl: "Dutch",
+    tr: "Turkish",
+    ja: "Japanese",
+    ko: "Korean",
+    "zh-CN": "Chinese",
+    ar: "Arabic",
+    hi: "Hindi",
+    cs: "Czech",
+    da: "Danish",
+    no: "Norwegian"
+};
+
+for(const [code, name] of Object.entries(languages)) {
+
+    $("fromLang").add(new Option(name, code));
+    $("toLang").add(new Option(name, code));
+
+}
+
+$("fromLang").value = "en";
+$("toLang").value = "et";
+
+// TABS
+
+function showTab(tab) {
+
+    $("translator").classList.toggle(
+        "hidden", tab !== "translator"
+    );
+
+    $("voice").classList.toggle(
+        "hidden", tab !== "voice"
+    );
+
+}
+
+// THEME
+
+function toggleTheme() {
+    document.body.classList.toggle("light");
+}
+
+// TRANSLATION
+
+async function translateText() {
+
+    const text = $("source").value.trim();
+    const from = $("fromLang").value;
+    const to = $("toLang").value;
+
+    if(!text) {
+        $("translateStatus").textContent =
+            "Enter some text!";
+        return;
+    }
+
+    if(from === to) {
+        $("result").value = text;
+        $("translateStatus").textContent = "";
+        return;
+    }
+
+    if(new TextEncoder().encode(text).length > 500) {
+        $("translateStatus").textContent =
+            "Please translate a shorter text (max 500 bytes).";
+        return;
+    }
+
+    $("translateStatus").textContent =
+        "Translating...";
+
+    try {
+
+        const url =
+            "https://api.mymemory.translated.net/get?q=" +
+            encodeURIComponent(text) +
+            "&langpair=" +
+            encodeURIComponent(from + "|" + to);
+
+        const response = await fetch(url);
+
+        if(!response.ok) {
+            throw new Error("Network error");
+        }
+
+        const data = await response.json();
+
+        if(Number(data.responseStatus) !== 200) {
+            throw new Error(
+                data.responseDetails || "Translation failed"
+            );
+        }
+
+        $("result").value =
+            data.responseData.translatedText;
+
+        $("translateStatus").textContent =
+            "✅ Translation complete";
+
+    } catch(error) {
+
+        $("translateStatus").textContent =
+            "❌ " + error.message;
+
+    }
+}
+
+// SWAP LANGUAGES
+
+function swapLanguages() {
+
+    const oldFrom = $("fromLang").value;
+
+    $("fromLang").value = $("toLang").value;
+    $("toLang").value = oldFrom;
+
+    const oldText = $("source").value;
+
+    $("source").value = $("result").value;
+    $("result").value = oldText;
+
+}
+
+// CLEAR
+
+function clearText() {
+
+    $("source").value = "";
+    $("result").value = "";
+    $("translateStatus").textContent = "";
+
+}
+
+// COPY
+
+async function copyTranslation() {
+
+    try {
+
+        await navigator.clipboard.writeText(
+            $("result").value
+        );
+
+        $("translateStatus").textContent =
+            "📋 Copied!";
+
+    } catch {
+
+        $("translateStatus").textContent =
+            "Copy failed. Select the text manually.";
+
+    }
+}
+
+// TEXT TO SPEECH
+
+function speak(id) {
+
+    const text = $(id).value;
+
+    if(!text) return;
+
+    if(!("speechSynthesis" in window)) {
+        $("translateStatus").textContent =
+            "Speech is not supported in this browser.";
+        return;
+    }
+
+    speechSynthesis.cancel();
+
+    const speech =
+        new SpeechSynthesisUtterance(text);
+
+    speech.lang = id === "source"
+        ? $("fromLang").value
+        : $("toLang").value;
+
+    const filter = $("speechFilter").value;
+
+    speech.pitch = 1;
+    speech.rate = 1;
+
+    if(filter === "robot") {
+        speech.pitch = 0.5;
+        speech.rate = 0.85;
+    }
+
+    if(filter === "chipmunk") {
+        speech.pitch = 2;
+        speech.rate = 1.4;
+    }
+
+    if(filter === "monster") {
+        speech.pitch = 0.2;
+        speech.rate = 0.65;
+    }
+
+    if(filter === "ghost") {
+        speech.pitch = 1.5;
+        speech.rate = 0.6;
+    }
+
+    speechSynthesis.speak(speech);
+
+}
+
+// SPEECH RECOGNITION
+
+function recognizeSpeech() {
+
+    const Recognition =
+        window.SpeechRecognition ||
+        window.webkitSpeechRecognition;
+
+    if(!Recognition) {
+        $("translateStatus").textContent =
+            "Try Chrome or Edge for microphone input.";
+        return;
+    }
+
+    const recognition = new Recognition();
+
+    recognition.lang = $("fromLang").value;
+
+    recognition.onstart = () => {
+        $("translateStatus").textContent =
+            "🎤 Listening...";
+    };
+
+    recognition.onresult = event => {
+
+        $("source").value =
+            event.results[0][0].transcript;
+
+        $("translateStatus").textContent =
+            "✅ Voice recognized";
+
+    };
+
+    recognition.onerror = event => {
+
+        $("translateStatus").textContent =
+            "Microphone: " + event.error;
+
+    };
+
+    try {
+        recognition.start();
+    } catch(error) {
+        $("translateStatus").textContent =
+            error.message;
+    }
+
+}
+
+// VOICE CHANGER
+
+let recorder;
+let stream;
+let chunks = [];
+let recordedBuffer = null;
+let audioContext;
+let activeSource;
+let originalURL;
+let selectedFilter = "normal";
+
+async function startRecording() {
+
+    try {
+
+        if(!navigator.mediaDevices ||
+           !window.MediaRecorder) {
+            throw new Error(
+                "Recording is not supported."
+            );
+        }
+
+        stream = await navigator.mediaDevices
+            .getUserMedia({audio: true});
+
+        audioContext = audioContext ||
+            new AudioContext();
+
+        await audioContext.resume();
+
+        chunks = [];
+
+        recorder = new MediaRecorder(stream);
+
+        recorder.ondataavailable = event => {
+
+            if(event.data.size > 0) {
+                chunks.push(event.data);
+            }
+
+        };
+
+        recorder.onstop = async () => {
+
+            try {
+
+                const blob = new Blob(chunks, {
+                    type: recorder.mimeType
+                });
+
+                if(originalURL) {
+                    URL.revokeObjectURL(originalURL);
+                }
+
+                originalURL =
+                    URL.createObjectURL(blob);
+
+                $("originalAudio").src = originalURL;
+
+                recordedBuffer =
+                    await audioContext.decodeAudioData(
+                        await blob.arrayBuffer()
+                    );
+
+                $("playButton").disabled = false;
+                $("saveButton").disabled = false;
+
+                $("voiceStatus").textContent =
+                    "✅ Recording ready! Choose a filter.";
+
+            } catch(error) {
+
+                $("voiceStatus").textContent =
+                    error.message;
+
+            } finally {
+
+                stream.getTracks().forEach(
+                    track => track.stop()
+                );
+
+                $("recordButton").disabled = false;
+
+            }
+
+        };
+
+        recorder.start();
+
+        $("recordButton").disabled = true;
+        $("stopButton").disabled = false;
+        $("playButton").disabled = true;
+        $("saveButton").disabled = true;
+
+        $("voiceStatus").textContent =
+            "🔴 Recording...";
+
+    } catch(error) {
+
+        if(stream) {
+            stream.getTracks().forEach(
+                track => track.stop()
+            );
+        }
+
+        $("voiceStatus").textContent =
+            "❌ " + error.message;
+
+    }
+}
+
+function stopRecording() {
+
+    if(recorder && recorder.state === "recording") {
+
+        recorder.stop();
+
+        $("stopButton").disabled = true;
+
+        $("voiceStatus").textContent =
+            "Processing recording...";
+
+    }
+}
+
+// FILTER SELECTION
+
+function setFilter(filter) {
+
+    selectedFilter = filter;
+
+    document.querySelectorAll("[data-filter]")
+        .forEach(button => {
+
+            button.classList.toggle(
+                "active",
+                button.dataset.filter === filter
+            );
+
+        });
+
+}
+
+function updateSpeed() {
+
+    $("speedValue").textContent =
+        Number($("speed").value).toFixed(2) + "x";
+
+}
+
+function playbackRate() {
+
+    let rate = Number($("speed").value);
+
+    if(selectedFilter === "chipmunk") {
+        rate *= 1.6;
+    }
+
+    if(selectedFilter === "monster") {
+        rate *= 0.65;
+    }
+
+    if(selectedFilter === "ghost") {
+        rate *= 0.85;
+    }
+
+    return rate;
+
+}
+
+// AUDIO EFFECTS
+
+function createFilteredSource(context) {
+
+    const source = context.createBufferSource();
+
+    source.buffer = recordedBuffer;
+    source.playbackRate.value = playbackRate();
+
+    const output = context.createGain();
+    output.gain.value = 0.7;
+    output.connect(context.destination);
+
+    let last = source;
+
+    if(selectedFilter === "robot") {
+
+        const shaper = context.createWaveShaper();
+
+        const curve = new Float32Array(4096);
+
+        for(let i = 0; i < curve.length; i++) {
+
+            const x =
+                i * 2 / (curve.length - 1) - 1;
+
+            curve[i] =
+                Math.round(x * 8) / 8;
+
+        }
+
+        shaper.curve = curve;
+
+        last.connect(shaper);
+        last = shaper;
+
+        const mod = context.createGain();
+        mod.gain.value = 0.5;
+
+        const oscillator =
+            context.createOscillator();
+
+        oscillator.frequency.value = 45;
+
+        const depth = context.createGain();
+        depth.gain.value = 0.5;
+
+        oscillator.connect(depth);
+        depth.connect(mod.gain);
+
+        last.connect(mod);
+        last = mod;
+
+        oscillator.start();
+
+        oscillator.stop(
+            context.currentTime +
+            recordedBuffer.duration /
+            playbackRate() + 0.1
+        );
+
+    }
+
+    if(selectedFilter === "radio") {
+
+        const filter =
+            context.createBiquadFilter();
+
+        filter.type = "bandpass";
+        filter.frequency.value = 1800;
+        filter.Q.value = 0.8;
+
+        last.connect(filter);
+        last = filter;
+
+    }
+
+    if(selectedFilter === "monster") {
+
+        const filter =
+            context.createBiquadFilter();
+
+        filter.type = "lowpass";
+        filter.frequency.value = 1800;
+
+        last.connect(filter);
+        last = filter;
+
+    }
+
+    if(selectedFilter === "echo" ||
+       selectedFilter === "ghost") {
+
+        const delay = context.createDelay(2);
+
+        delay.delayTime.value =
+            selectedFilter === "ghost"
+                ? 0.22 : 0.4;
+
+        const feedback = context.createGain();
+        feedback.gain.value = 0.45;
+
+        last.connect(delay);
+        delay.connect(feedback);
+        feedback.connect(delay);
+
+        delay.connect(output);
+
+    }
+
+    last.connect(output);
+
+    return source;
+
+}
+
+// PLAY FILTERED VOICE
+
+async function playVoice() {
+
+    if(!recordedBuffer) return;
+
+    stopVoice();
+
+    await audioContext.resume();
+
+    activeSource =
+        createFilteredSource(audioContext);
+
+    activeSource.start();
+
+    $("voiceStatus").textContent =
+        "🔊 Playing " + selectedFilter;
+
+}
+
+function stopVoice() {
+
+    if(activeSource) {
+
+        try {
+            activeSource.stop();
+        } catch {}
+
+        activeSource = null;
+
+    }
+
+    // Recreate the playback context to stop echo tails.
+    if(audioContext &&
+       audioContext.state !== "closed") {
+
+        audioContext.close();
+        audioContext = new AudioContext();
+
+    }
+
+}
+
+// EXPORT FILTERED WAV
+
+async function downloadVoice() {
+
+    if(!recordedBuffer) return;
+
+    try {
+
+        $("voiceStatus").textContent =
+            "Rendering audio...";
+
+        const duration =
+            recordedBuffer.duration /
+            playbackRate() + 3;
+
+        const sampleRate =
+            recordedBuffer.sampleRate;
+
+        const offline =
+            new OfflineAudioContext(
+                recordedBuffer.numberOfChannels,
+                Math.ceil(duration * sampleRate),
+                sampleRate
+            );
+
+        const source =
+            createFilteredSource(offline);
+
+        source.start();
+
+        const rendered =
+            await offline.startRendering();
+
+        const wav = encodeWav(rendered);
+
+        const url = URL.createObjectURL(
+            new Blob([wav], {type:"audio/wav"})
+        );
+
+        const link =
+            document.createElement("a");
+
+        link.href = url;
+
+        link.download =
+            "EasyTranslate-" +
+            selectedFilter + ".wav";
+
+        link.click();
+
+        setTimeout(() => {
+            URL.revokeObjectURL(url);
+        }, 1000);
+
+        $("voiceStatus").textContent =
+            "💾 WAV file saved!";
+
+    } catch(error) {
+
+        $("voiceStatus").textContent =
+            error.message;
+
+    }
+
+}
+
+// WAV ENCODER
+
+function encodeWav(buffer) {
+
+    const channels = buffer.numberOfChannels;
+    const frames = buffer.length;
+
+    const bytes = frames * channels * 2;
+
+    const data = new ArrayBuffer(44 + bytes);
+    const view = new DataView(data);
+
+    function writeString(offset, text) {
+
+        for(let i = 0; i < text.length; i++) {
+
+            view.setUint8(
+                offset + i,
+                text.charCodeAt(i)
+            );
+
+        }
+
+    }
+
+    writeString(0, "RIFF");
+
+    view.setUint32(4, 36 + bytes, true);
+
+    writeString(8, "WAVE");
+    writeString(12, "fmt ");
+
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, channels, true);
+
+    view.setUint32(
+        24, buffer.sampleRate, true
+    );
+
+    view.setUint32(
+        28, buffer.sampleRate * channels * 2, true
+    );
+
+    view.setUint16(32, channels * 2, true);
+    view.setUint16(34, 16, true);
+
+    writeString(36, "data");
+
+    view.setUint32(40, bytes, true);
+
+    const samples = [];
+
+    for(let c = 0; c < channels; c++) {
+        samples.push(buffer.getChannelData(c));
+    }
+
+    let offset = 44;
+
+    for(let i = 0; i < frames; i++) {
+
+        for(let c = 0; c < channels; c++) {
+
+            const value = Math.max(
+                -1, Math.min(1, samples[c][i])
+            );
+
+            view.setInt16(
+                offset,
+                value < 0
+                    ? value * 32768
+                    : value * 32767,
+                true
+            );
+
+            offset += 2;
+
+        }
+
+    }
+
+    return data;
+
+}
+
+</script>
+</body>
+</html>
